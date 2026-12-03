@@ -1,0 +1,94 @@
+# example .bred file
+
+@board My pedalboard
+    sample_rate: 44100
+
+    @pedal RAT
+        enabled: false
+
+        @components
+            Potentiometer p_dist
+                R_max: 100k
+                pos: 0.75
+                is_log: true
+
+            OpAmp opamp
+                R_in: 2k
+                rail: 1.0
+            
+            VoltageSource r1
+                R: 1k
+
+            Capacitor c1
+                C: 47n
+            
+            Diode d1
+                threshold: 0.25
+
+            Potentiometer p_filter
+                R_max: 100k
+                pos: 0.3
+                is_log: true
+
+            Capacitor c_filter
+                C: 3.3n
+        /components
+
+        @nodes
+            A
+            B
+        /nodes
+
+        @connections
+            IN -> opamp.in
+            p_dist.out -> opamp.fb
+            opamp.out -> r1.in
+
+            r1.out -> A
+            A -> c1.in
+            A -> d1.in
+            c1.out -> GND
+            d1.out -> GND
+
+            A -> p_filter.in
+            p_filter.out -> B
+            B -> c_filter.in
+            c_filter.out -> GND
+            B -> OUT
+        /connections
+    /pedal
+
+    @pedal CabSim
+        enabled: true
+
+        @components
+            Resistor r
+                R: 680
+
+            Inductor l
+                L: 35m
+
+            Capacitor c
+                C: 68n
+        /components
+
+        @nodes
+            A
+            B
+        /nodes
+
+        @connections
+            IN -> r.in
+            r.out -> A
+            A -> l.in
+            l.out -> B
+            B -> c.in
+            c.out -> GND
+            B -> OUT
+        /connections
+    /pedal
+
+    @routing
+        INPUT -> RAT -> CabSim -> OUTPUT
+    /routing
+/board
