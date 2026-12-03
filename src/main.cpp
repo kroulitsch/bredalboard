@@ -4,6 +4,7 @@
 #include <components.hh>
 #include <asio.hh>
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <vector>
@@ -38,18 +39,29 @@ int main() {
     }
     drwav_free(raw_samples, nullptr);
 
-    OpAmp opamp(20.0, 1.0);
+    Potentiometer dist_pot(100000.0, 0.0, true);
+    OpAmp opamp(dist_pot, 2000.0, 1.0);
 
-    Resistor r(1000.0);
-    Capacitor c(47e-9);
-    ParallelAdaptor passive_tree(r, c);
+    Resistor r1(1000.0);
+    Capacitor c1(47e-9);
+    ParallelAdaptor passive_tree(r1, c1);
     Diode diode(passive_tree, 0.25);
 
     Stage rat(opamp, opamp, diode);
     rat.set_sample_rate(static_cast<double>(sample_rate));
 
     std::vector<float> output(total_frames, 0.0f);
-    process_block(rat, c, mono_in.data(), output.data(), static_cast<int>(total_frames));
+
+    const drwav_uint64 block_size = 64;
+    for (drwav_uint64 offset = 0; offset < total_frames; offset += block_size) {
+        const drwav_uint64 count = std::min(block_size, total_frames - offset);
+        const double pos = static_cast<double>(offset) / static_cast<double>(total_frames);
+
+        dist_pot.set_position(pos);
+        rat.update();
+
+        process_block(rat, c1, mono_in.data() + offset, output.data() + offset, static_cast<int>(count));
+    }
 
     drwav_data_format format;
     format.container = drwav_container_riff;

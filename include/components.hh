@@ -236,8 +236,16 @@ class OpAmp : public WDF {
             R = R_;
         }
 
+        OpAmp(WDF& feedback_, double R_in_, double rail_ = 1.0, double R_ = 1000.0) : feedback(&feedback_), R_in(R_in_), rail(rail_) {
+            R = R_;
+        }
+
         void process_sample(double v_in) override {
-            double out = v_in * gain;
+            const double current_gain = (feedback != nullptr && R_in > 0.0)
+                ? (1.0 + feedback->get_resistance() / R_in)
+                : gain;
+
+            double out = v_in * current_gain;
 
             if (out > rail) {
                 out = rail;
@@ -250,6 +258,8 @@ class OpAmp : public WDF {
         }
 
     protected:
+        WDF* feedback = nullptr;
+        double R_in = 1000.0;
         double gain = 10.0;
         double rail = 1.0;
 };
@@ -278,6 +288,25 @@ class Stage : public WDF {
         WDF& first;
         const WDF& first_out;
         WDF& second;
+};
+
+class Potentiometer : public Resistor {
+    public:
+        Potentiometer(double R_max_, double position = 0.5, bool is_log_ = false) : Resistor(R_max_ * position), R_max(R_max_), is_log(is_log_) {
+            set_position(position);
+        }
+
+        void set_position(double pos) {
+            if (pos < 0.0) pos = 0.0;
+            if (pos > 1.0) pos = 1.0;
+
+            const double mapped = is_log ? (pos * pos) : pos;
+            R = 1e-3 + mapped * (R_max - 1e-3);
+        }
+
+    protected:
+        double R_max = 10000.0;
+        bool is_log = false;
 };
 
 #endif
