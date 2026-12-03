@@ -1,6 +1,8 @@
 #ifndef BREDALBOARD_PARSER_HH
 #define BREDALBOARD_PARSER_HH
 
+#include <pedalboard.hh>
+
 #include <string>
 #include <unordered_map>
 #include <set>
@@ -40,6 +42,6 @@ bool starts_with(const std::string& s, const std::string& prefix);
 double parse_si_value(const std::string& raw, const std::string& filepath, int line_num);
 bool parse_bool(const std::string& raw, const std::string& filepath, int line_num);
 
-void load_bred_file(const std::string& filepath);
+Pedalboard load_bred_file(const std::string& filepath);
 
 #endif

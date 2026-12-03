@@ -1,10 +1,12 @@
 #ifndef BREDALBOARD_PEDALBOARD_HH
 #define BREDALBOARD_PEDALBOARD_HH
 
-#include <wdf.hh>
+#include <components.hh>
 
 #include <string>
 #include <vector>
+#include <memory>
+#include <unordered_map>
 
 struct Pedal {
     std::string name;
@@ -13,7 +15,7 @@ struct Pedal {
     bool enabled = false;
 };
 
-Pedal create_pedal(std::string name, WDF& circuit, const WDF& output_node) {
+inline Pedal create_pedal(std::string name, WDF& circuit, const WDF& output_node) {
     return Pedal{name, &circuit, &output_node};
 }
 
@@ -83,8 +85,27 @@ class Pedalboard : public WDF {
             return nullptr;
         }
 
+        template <typename T, typename... Args>
+        T& create_node(Args&&... args) {
+            auto ptr = std::make_unique<T>(std::forward<Args>(args)...);
+            T& ref = *ptr;
+            owned_nodes.push_back(std::move(ptr));
+            return ref;
+        }
+
+        void register_pot(const std::string& full_id, Potentiometer* pot) {
+            potentiometers[full_id] = pot;
+        }
+
+        Potentiometer* get_pot(const std::string& full_id) {
+            auto it = potentiometers.find(full_id);
+            return (it != potentiometers.end()) ? it->second : nullptr;
+        }
+
     protected:
         std::vector<Pedal> pedals;
+        std::vector<std::unique_ptr<WDF>> owned_nodes;
+        std::unordered_map<std::string, Potentiometer*> potentiometers;
 };
 
 #endif

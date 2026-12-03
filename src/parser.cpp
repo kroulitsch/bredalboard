@@ -63,7 +63,7 @@ bool parse_bool(const std::string& raw, const std::string& filepath, int line_nu
     throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": invalid boolean '" + raw + "'");
 }
 
-void load_bred_file(const std::string& filepath) {
+Pedalboard load_bred_file(const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()) {
         throw std::runtime_error("Cannot open .bred file: " + filepath);
@@ -184,7 +184,7 @@ void load_bred_file(const std::string& filepath) {
             if (state != State::InRouting) {
                 throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/routing'");
             }
-            
+
             state = State::InBoard;
             continue;
         }
@@ -261,10 +261,18 @@ void load_bred_file(const std::string& filepath) {
             }
 
             default: {
-                break;
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected text outside '@board'");
             }
         }
 
 
     }
+
+    if (state != State::Top) {
+        throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unclosed block at end of file");
+    }
+
+    Pedalboard board;
+
+    return board;
 }
