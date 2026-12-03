@@ -1,0 +1,90 @@
+#ifndef BREDALBOARD_PEDALBOARD_HH
+#define BREDALBOARD_PEDALBOARD_HH
+
+#include <wdf.hh>
+
+#include <string>
+#include <vector>
+
+struct Pedal {
+    std::string name;
+    WDF* circuit;
+    const WDF* output_node;
+    bool enabled = false;
+};
+
+Pedal create_pedal(std::string name, WDF& circuit, const WDF& output_node) {
+    return Pedal{name, &circuit, &output_node};
+}
+
+class Pedalboard : public WDF {
+    public:
+        void add_pedal(const std::string& name, WDF& circuit, const WDF& output_node, bool enabled = false) {
+            pedals.push_back({name, &circuit, &output_node, enabled});
+            circuit.set_sample_rate(sample_rate);
+        }
+
+        void add_pedal(Pedal &pedal, bool enabled = false) {
+            pedal.enabled = enabled;
+            pedals.push_back(pedal);
+            if (pedal.circuit != nullptr) {
+                pedal.circuit->set_sample_rate(sample_rate);
+            }
+        }
+
+        void toggle(const std::string& name) {
+            for (auto& pedal : pedals) {
+                if (pedal.name == name) {
+                    pedal.enabled = !pedal.enabled;
+                    pedal.circuit->update();
+                    return;
+                }
+            }
+        }
+
+        void set_sample_rate(double sr) override {
+            sample_rate = sr;
+            for (auto& pedal : pedals) {
+                if (pedal.circuit != nullptr) {
+                    pedal.circuit->set_sample_rate(sr);
+                }
+            }
+        }
+
+        void update() override {
+            for (auto& pedal : pedals) {
+                if (pedal.circuit != nullptr) {
+                    pedal.circuit->update();
+                }
+            }
+        }
+
+        void process_sample(double v_in) override {
+            double signal = v_in;
+
+            for (auto& pedal : pedals) {
+                if (pedal.enabled && pedal.circuit != nullptr && pedal.output_node != nullptr) {
+                    pedal.circuit->process_sample(signal);
+                    signal = pedal.output_node->get_voltage();
+                }
+            }
+
+            a = signal;
+            b = signal;
+        }
+
+        Pedal *get_pedal(const std::string& name) {
+            for (auto& pedal : pedals) {
+                if (pedal.name == name) {
+                    return &pedal;
+                }
+            }
+
+            return nullptr;
+        }
+
+    protected:
+        std::vector<Pedal> pedals;
+};
+
+#endif
