@@ -1,8 +1,8 @@
 #include <asio.hh>
 
-void process_block(WDF& circuit, const float* input, float* output, int num_samples) {
+void process_block(WDF& circuit, const WDF& output_node, const float* input, float* output, int num_samples) {
     for (int i = 0; i < num_samples; ++i) {
-        circuit.set_incident(static_cast<double>(input[i]));
-        output[i] = static_cast<float>(circuit.get_reflected());
+        circuit.process_sample(static_cast<double>(input[i]));
+        output[i] = static_cast<float>(output_node.get_voltage());
     }
 }
