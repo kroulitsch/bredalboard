@@ -63,6 +63,53 @@ bool parse_bool(const std::string& raw, const std::string& filepath, int line_nu
     throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": invalid boolean '" + raw + "'");
 }
 
+void compile_pedal(Pedalboard& board, const PedalSpec& spec, const std::string& filepath) {
+
+    std::unordered_map<std::string, InstantiatedComp> comps;
+
+    for (const auto& comp : spec.components) {
+        WDF* created = nullptr;
+
+        if (comp.type == "Resistor") {
+            const double R = parse_si_value(comp.props.at("R"), filepath, 0);
+            created = &board.create_node<Resistor>(R);
+        } else if (comp.type == "Capacitor") {
+            const double C = parse_si_value(comp.props.at("C"), filepath, 0);
+            created = &board.create_node<Capacitor>(C);
+        } else if (comp.type == "Inductor") {
+            const double L = parse_si_value(comp.props.at("L"), filepath, 0);
+            created = &board.create_node<Inductor>(L);
+        } else if (comp.type == "Potentiometer") {
+            const double R_max = parse_si_value(comp.props.at("R_max"), filepath, 0);
+            const double pos = comp.props.count("pos") ? std::stod(comp.props.at("pos")) : 0.5;
+            const bool is_log = comp.props.count("is_log") ? parse_bool(comp.props.at("is_log"), filepath, 0) : false;
+
+            auto& pot = board.create_node<Potentiometer>(R_max, pos, is_log);
+            created = &pot;
+            board.register_pot(spec.name + "." + comp.id, &pot);
+        } else if (comp.type == "VoltageSource") {
+            const double R = parse_si_value(comp.props.at("R"), filepath, 0);
+            created = &board.create_node<VoltageSource>(R);
+        } else if (comp.type == "Diode") {
+            const double threshold = comp.props.count("threshold") ? std::stod(comp.props.at("threshold")) : 0.7;
+            created = &board.create_node<Diode>(threshold);
+        } else if (comp.type == "OpAmp") {
+            const double R_in = comp.props.count("R_in") ? parse_si_value(comp.props.at("R_in"), filepath, 0) : 1000.0;
+            const double rail = comp.props.count("rail") ? std::stod(comp.props.at("rail")) : 1.0;
+            created = &board.create_node<OpAmp>(1.0, rail, R_in);
+        } else {
+            throw std::runtime_error(filepath + ": unknown component type '" + comp.type + "'");
+        }
+
+        comps[comp.id] = {&comp, created};
+    }
+
+    
+    WDF circuit;
+    const WDF output;
+    Pedal pedal = create_pedal(spec.name, circuit, output);
+}
+
 Pedalboard load_bred_file(const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()) {
@@ -264,8 +311,6 @@ Pedalboard load_bred_file(const std::string& filepath) {
                 throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected text outside '@board'");
             }
         }
-
-
     }
 
     if (state != State::Top) {
@@ -273,6 +318,9 @@ Pedalboard load_bred_file(const std::string& filepath) {
     }
 
     Pedalboard board;
-
+    board.set_sample_rate(board_spec.sample_rate);
+    
+    board.set_sample_rate(board_spec.sample_rate);
+    board.update();
     return board;
 }

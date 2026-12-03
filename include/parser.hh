@@ -36,11 +36,18 @@ struct BoardSpec {
     std::vector<std::string> routing;
 };
 
+struct InstantiatedComp {
+    const CompSpec* spec = nullptr;
+    WDF* ptr = nullptr;
+};
+
 std::string trim(const std::string& s);
 std::string strip_comment(const std::string& s);
 bool starts_with(const std::string& s, const std::string& prefix);
 double parse_si_value(const std::string& raw, const std::string& filepath, int line_num);
 bool parse_bool(const std::string& raw, const std::string& filepath, int line_num);
+
+void compile_pedal(Pedalboard& board, const PedalSpec& spec, const std::string& filepath);
 
 Pedalboard load_bred_file(const std::string& filepath);
 
