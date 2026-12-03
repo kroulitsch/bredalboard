@@ -2,7 +2,6 @@
 #include <components.hh>
 #include <pedalboard.hh>
 
-#include <cmath>
 #include <iostream>
 
 int main() {
@@ -13,11 +12,13 @@ int main() {
 
     Potentiometer dist_pot(100000.0, 0.7, true);
     OpAmp opamp(dist_pot, 2000.0, 1.0);
-    Resistor r1(1000.0);
+
+    VoltageSource r1_src(1000.0);
     Capacitor c1(47e-9);
-    ParallelAdaptor clip_branch(r1, c1);
+    ParallelAdaptor clip_branch(r1_src, c1);
     Diode diode(clip_branch, 0.25);
-    Stage rat_clipper(opamp, opamp, diode);
+    Stage drive_stage(opamp, opamp, r1_src);
+    Stage rat_clipper(drive_stage, r1_src, diode);
 
     Potentiometer filter_pot(100000.0, 0.3, true);
     Capacitor c_filter(3.3e-9);

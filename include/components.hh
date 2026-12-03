@@ -220,9 +220,8 @@ class Diode : public WDF {
                 return;
             }
 
-            const double b_tree = tree->get_reflected();
-            set_incident(b_tree + v_in);
-            tree->set_incident(b - v_in);
+            set_incident(tree->get_reflected());
+            tree->set_incident(b);
         }
 
     protected:
@@ -307,6 +306,35 @@ class Potentiometer : public Resistor {
     protected:
         double R_max = 10000.0;
         bool is_log = false;
+};
+
+class VoltageSource : public WDF {
+    public:
+        VoltageSource(double R_ = 1000.0) {
+            R = R_;
+        }
+
+        void set_voltage(double v) {
+            v_src = v;
+            b = v_src;
+        }
+
+        void set_incident(double a_) override {
+            a = a_;
+            b = v_src;
+        }
+
+        double get_reflected() override {
+            b = v_src;
+            return b;
+        }
+
+        void process_sample(double v_in) override {
+            set_voltage(v_in);
+        }
+
+    protected:
+        double v_src = 0.0;
 };
 
 #endif
