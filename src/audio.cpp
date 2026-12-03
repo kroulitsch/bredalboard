@@ -71,7 +71,7 @@ void process_block(WDF& circuit, const WDF& output_node, const float* input, flo
 }
 
 void process_buffer(WDF& circuit, const WDF& output_node, const AudioBuffer& in, AudioBuffer& out,
-    std::size_t block_size = 64, const std::function<void(double progress)>& on_block = nullptr) {
+    std::size_t block_size, const std::function<void(double progress)>& on_block) {
     out.sample_rate = in.sample_rate;
     out.samples.resize(in.samples.size(), 0.0f);
     circuit.set_sample_rate(static_cast<double>(in.sample_rate));
