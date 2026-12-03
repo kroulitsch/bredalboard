@@ -83,22 +83,38 @@ void load_bred_file(const std::string& filepath) {
         if (line.empty()) continue;
 
         if (starts_with(line, "@board ")) {
+            if (state != State::Top) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '@board' inside another block");
+            }
+
             state = State::InBoard;
             board_spec.name = trim(line.substr(7));
             continue;
         }
         if (line == "/board") {
+            if (state != State::InBoard) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/board'");
+            }
+
             state = State::Top;
             continue;
         }
 
         if (starts_with(line, "@pedal ")) {
+            if (state != State::InBoard) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": '@pedal' must be inside '@board'");
+            }
+
             state = State::InPedal;
             current_pedal = PedalSpec{};
             current_pedal.name = trim(line.substr(7));
             continue;
         }
         if (line == "/pedal") {
+            if (state != State::InPedal) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/pedal'");
+            }
+
             board_spec.pedals.push_back(std::move(current_pedal));
             current_comp = nullptr;
             state = State::InBoard;
@@ -106,37 +122,69 @@ void load_bred_file(const std::string& filepath) {
         }
 
         if (line == "@components") {
+            if (state != State::InPedal) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": '@components' must be inside '@pedal'");
+            }
+
             state = State::InComponents;
             continue;
         }
         if (line == "/components") {
+            if (state != State::InComponents) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/components'");
+            }
+
             state = State::InPedal;
             continue;
         }
 
         if (line == "@nodes") {
+            if (state != State::InPedal) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": '@nodes' must be inside '@pedal'");
+            }
+
             state = State::InNodes;
             continue;
         }
         if (line == "/nodes") {
+            if (state != State::InNodes) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/nodes'");
+            }
+
             state = State::InPedal;
             continue;
         }
 
         if (line == "@connections") {
+            if (state != State::InPedal) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": '@connections' must be inside '@pedal'");
+            }
+
             state = State::InConnections;
             continue;
         }
         if (line == "/connections") {
+            if (state != State::InConnections) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/connections'");
+            }
+
             state = State::InPedal;
             continue;
         }
 
         if (line == "@routing") {
+            if (state != State::InBoard) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": '@routing' must be inside '@board'");
+            }
+
             state = State::InRouting;
             continue;
         }
         if (line == "/routing") {
+            if (state != State::InRouting) {
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unexpected '/routing'");
+            }
+            
             state = State::InBoard;
             continue;
         }
