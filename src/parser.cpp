@@ -2,9 +2,9 @@
 
 #include <string>
 #include <cctype>
-#include <cstddef>
 #include <fstream>
 #include <stdexcept>
+#include <sstream>
 
 std::string trim(const std::string& s) {
     std::size_t start = 0;
@@ -27,19 +27,56 @@ bool starts_with(const std::string& s, const std::string& prefix) {
     return s.size() >= prefix.size() && s.compare(0, prefix.size(), prefix) == 0;
 }
 
+double parse_si_value(const std::string& raw, const std::string& filepath, int line_num) {
+    std::string s = trim(raw);
+    if (s.empty()) {
+        throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": empty numeric value");
+    }
+
+    double mult = 1.0;
+    const char last = s.back();
+    if (std::isalpha(static_cast<unsigned char>(last))) {
+        switch (last) {
+            case 'k': mult = 1e3; break;
+            case 'M': mult = 1e6; break;
+            case 'm': mult = 1e-3; break;
+            case 'u': mult = 1e-6; break;
+            case 'n': mult = 1e-9; break;
+            case 'p': mult = 1e-12; break;
+            default:
+                throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": unknown SI unit '" + std::string(1, last) + "'");
+        }
+        s.pop_back();
+    }
+
+    try {
+        return std::stod(s) * mult;
+    } catch (...) {
+        throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": invalid number '" + raw + "'");
+    }
+}
+
+bool parse_bool(const std::string& raw, const std::string& filepath, int line_num) {
+    const std::string s = trim(raw);
+    if (s == "true" || s == "1") return true;
+    if (s == "false" || s == "0") return false;
+    throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": invalid boolean '" + raw + "'");
+}
+
 void load_bred_file(const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()) {
         throw std::runtime_error("Cannot open .bred file: " + filepath);
     }
 
-    enum State {Top, InBoard, InPedal, InComponents, InNodes, InConnections, InRouting};
-
     State state = Top;
+
+    BoardSpec board_spec;
+    PedalSpec current_pedal;
+    CompSpec* current_comp = nullptr;
 
     std::string raw_line;
     int line_num = 0;
-
     while (std::getline(file, raw_line)) {
         line_num++;
         const std::string line = trim(strip_comment(raw_line));
@@ -47,6 +84,7 @@ void load_bred_file(const std::string& filepath) {
 
         if (starts_with(line, "@board ")) {
             state = State::InBoard;
+            board_spec.name = trim(line.substr(7));
             continue;
         }
         if (line == "/board") {
@@ -56,9 +94,13 @@ void load_bred_file(const std::string& filepath) {
 
         if (starts_with(line, "@pedal ")) {
             state = State::InPedal;
+            current_pedal = PedalSpec{};
+            current_pedal.name = trim(line.substr(7));
             continue;
         }
-        if (line == "pedal") {
+        if (line == "/pedal") {
+            board_spec.pedals.push_back(std::move(current_pedal));
+            current_comp = nullptr;
             state = State::InBoard;
             continue;
         }
@@ -101,26 +143,72 @@ void load_bred_file(const std::string& filepath) {
 
         switch(state) {
             case State::InBoard: {
+                const auto colon = line.find(':');
+                if (colon != std::string::npos && trim(line.substr(0, colon)) == "sample_rate") {
+                    board_spec.sample_rate = parse_si_value(line.substr(colon + 1), filepath, line_num);
+                }
                 break;
             }
 
             case State::InPedal: {
+                const auto colon = line.find(':');
+                if (colon != std::string::npos && trim(line.substr(0, colon)) == "enabled") {
+                    current_pedal.enabled = parse_bool(line.substr(colon + 1), filepath, line_num);
+                }
                 break;
             }
 
             case State::InComponents: {
+                const auto colon = line.find(':');
+                if (colon == std::string::npos) {
+                    std::istringstream iss(line);
+                    CompSpec comp;
+                    if (!(iss >> comp.type >> comp.id)) {
+                        throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": expected '<Type> <id>'");
+                    }
+                    current_pedal.components.push_back(std::move(comp));
+                    current_comp = &current_pedal.components.back();
+                } else {
+                    if (current_comp == nullptr) {
+                        throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": property without component");
+                    }
+                    const std::string key = trim(line.substr(0, colon));
+                    const std::string val = trim(line.substr(colon + 1));
+                    current_comp->props[key] = val;
+                }
                 break;
             }
 
             case State::InNodes: {
+                current_pedal.nodes.insert(line);
                 break;
             }
 
             case State::InConnections: {
+                const auto arrow = line.find("->");
+                if (arrow == std::string::npos) {
+                    throw std::runtime_error(filepath + ":" + std::to_string(line_num) + ": expected '->'");
+                }
+                ConnSpec conn;
+                conn.lhs = trim(line.substr(0, arrow));
+                conn.rhs = trim(line.substr(arrow + 2));
+                current_pedal.connections.push_back(std::move(conn));
                 break;
             }
 
             case State::InRouting: {
+                std::size_t pos = 0;
+                while (pos < line.size()) {
+                    const auto next = line.find("->", pos);
+                    const std::string token = trim((next == std::string::npos) ? line.substr(pos) : line.substr(pos, next - pos));
+                    if (!token.empty() && token != "INPUT" && token != "OUTPUT") {
+                        board_spec.routing.push_back(token);
+                    }
+                    if (next == std::string::npos) {
+                        break;
+                    }
+                    pos = next + 2;
+                }
                 break;
             }
 
@@ -129,6 +217,6 @@ void load_bred_file(const std::string& filepath) {
             }
         }
 
-        
+
     }
 }

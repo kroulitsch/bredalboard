@@ -1,6 +1,7 @@
 #include <audio.hh>
 #include <components.hh>
 #include <pedalboard.hh>
+#include <parser.hh>
 
 #include <iostream>
 
@@ -9,6 +10,8 @@ int main() {
     if (!load_wav_mono("soundfiles/input.wav", input)) {
         return 1;
     }
+
+    load_bred_file("examples/ex1.bred");
 
     Potentiometer dist_pot(100000.0, 0.7, true);
     OpAmp opamp(dist_pot, 2000.0, 1.0);
