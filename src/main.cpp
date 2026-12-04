@@ -1,5 +1,4 @@
 #include <audio.hh>
-#include <components.hh>
 #include <pedalboard.hh>
 #include <parser.hh>
 
@@ -12,12 +11,12 @@ int main() {
     }
 
     Pedalboard board = load_bred_file("examples/tube_screamer.bred");
-    board.set_pot("TS808.DRIVE", 0.5);
+    board.set_pot("TS808.DRIVE", 0.7);
     board.set_pot("TS808.TONE", 0.5);
     board.set_pot("TS808.LEVEL", 0.7);
 
     AudioBuffer output;
-    process_buffer(board, board, input, output, 64, [&](double progress) {
+    process_buffer(board, input, output, 64, [&](double progress) {
         if (progress > 0.5 && board.get_pedal("TS808") && !board.get_pedal("TS808")->enabled) {
             board.toggle("TS808");
         }

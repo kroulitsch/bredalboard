@@ -63,14 +63,14 @@ bool save_wav_mono(const std::string& path, const AudioBuffer& in) {
     return true;
 }
 
-void process_block(WDF& circuit, const WDF& output_node, const float* input, float* output, int num_samples) {
+void process_block(WDF& circuit, const float* input, float* output, int num_samples) {
     for (int i = 0; i < num_samples; ++i) {
         circuit.process_sample(static_cast<double>(input[i]));
-        output[i] = static_cast<float>(output_node.get_voltage());
+        output[i] = static_cast<float>(circuit.get_voltage());
     }
 }
 
-void process_buffer(WDF& circuit, const WDF& output_node, const AudioBuffer& in, AudioBuffer& out,
+void process_buffer(WDF& circuit, const AudioBuffer& in, AudioBuffer& out,
     std::size_t block_size, const std::function<void(double progress)>& on_block) {
     out.sample_rate = in.sample_rate;
     out.samples.resize(in.samples.size(), 0.0f);
@@ -83,7 +83,7 @@ void process_buffer(WDF& circuit, const WDF& output_node, const AudioBuffer& in,
             on_block(static_cast<double>(offset) / static_cast<double>(total));
             circuit.update();
         }
-        process_block(circuit, output_node, in.samples.data() + offset, out.samples.data() + offset, static_cast<int>(count));
+        process_block(circuit, in.samples.data() + offset, out.samples.data() + offset, static_cast<int>(count));
     }
 }
 
