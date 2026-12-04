@@ -11,14 +11,15 @@ int main() {
         return 1;
     }
 
-    Pedalboard board = load_bred_file("examples/ex2.bred");
-    board.set_pot("RAT.p_dist", 0.9);
-    board.set_pot("RAT.p_filter", 0.35);
+    Pedalboard board = load_bred_file("examples/tube_screamer.bred");
+    board.set_pot("TS808.DRIVE", 0.5);
+    board.set_pot("TS808.TONE", 0.5);
+    board.set_pot("TS808.LEVEL", 0.7);
 
     AudioBuffer output;
     process_buffer(board, board, input, output, 64, [&](double progress) {
-        if (progress > 0.5 && board.get_pedal("RAT") && !board.get_pedal("RAT")->enabled) {
-            board.toggle("RAT");
+        if (progress > 0.5 && board.get_pedal("TS808") && !board.get_pedal("TS808")->enabled) {
+            board.toggle("TS808");
         }
     });
 

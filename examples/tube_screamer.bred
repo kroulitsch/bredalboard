@@ -1,0 +1,72 @@
+@board TubeScreamer_Board
+    sample_rate: 48000
+
+    @pedal TS808
+        enabled: false
+
+        @components
+            OpAmp IC1A
+                R_in: 10k
+                rail: 4.5
+
+            Potentiometer DRIVE
+                R_max: 500k
+                pos: 0.5
+                is_log: false
+
+            VoltageSource vs_ic1a
+                R: 1k
+
+            Capacitor C_F
+                C: 51p
+            Diode D1_D2
+                threshold: 0.65
+
+            Potentiometer TONE
+                R_max: 20k
+                pos: 0.5
+                is_log: false
+            Capacitor C_T
+                C: 220n
+            Resistor R_T
+                R: 1k
+
+            Capacitor C_OUT
+                C: 1u
+            Potentiometer LEVEL
+                R_max: 100k
+                pos: 0.5
+                is_log: true
+        /components
+
+        @nodes
+            CLIP
+            TONE_NODE
+            OUT_NODE
+        /nodes
+
+        @connections
+            IN -> IC1A.in
+            DRIVE.out -> IC1A.fb
+            IC1A.out -> vs_ic1a.in
+            vs_ic1a.out -> CLIP
+
+            CLIP -> C_F.in
+            C_F.out -> GND
+            CLIP -> D1_D2.in
+            D1_D2.out -> GND
+
+            CLIP -> TONE.in
+            TONE.out -> TONE_NODE
+            TONE_NODE -> C_T.in
+            C_T.out -> GND
+
+            TONE_NODE -> R_T.in
+            R_T.out -> C_OUT.in
+            C_OUT.out -> OUT_NODE
+            LEVEL.in -> OUT_NODE
+            LEVEL.out -> GND
+            OUT_NODE -> OUT
+        /connections
+    /pedal
+/board
