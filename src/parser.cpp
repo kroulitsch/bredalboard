@@ -104,6 +104,51 @@ void compile_pedal(Pedalboard& board, const PedalSpec& spec, const std::string& 
         comps[comp.id] = {&comp, created};
     }
 
+    NodeUnion nu;
+    nu.add("GND");
+    nu.add("IN");
+    nu.add("OUT");
+    for (const auto& n : spec.nodes) {
+        nu.add(n);
+    }
+
+    std::string opamp_id;
+    std::string fb_comp_id;
+    std::string vsrc_id;
+
+    for (const auto& conn : spec.connections) {
+        if (conn.rhs.size() >= 3 && conn.rhs.substr(conn.rhs.size() - 3) == ".fb") {
+            opamp_id = conn.rhs.substr(0, conn.rhs.find('.'));
+            fb_comp_id = conn.lhs.substr(0, conn.lhs.find('.'));
+            continue;
+        }
+
+        if (conn.lhs.size() >= 4 && conn.lhs.substr(conn.lhs.size() - 4) == ".out") {
+            const std::string lcid = conn.lhs.substr(0, conn.lhs.find('.'));
+            if (comps.count(lcid) && comps[lcid].spec->type == "OpAmp") {
+                opamp_id = lcid;
+                if (conn.rhs.find('.') != std::string::npos) {
+                    vsrc_id = conn.rhs.substr(0, conn.rhs.find('.'));
+                }
+                continue;
+            }
+        }
+
+        nu.unite(conn.lhs, conn.rhs);
+    }
+
+    OpAmp* opamp_ptr = nullptr;
+        if (!opamp_id.empty()) {
+            const auto* ospec = comps[opamp_id].spec;
+            const double R_in = ospec->props.count("R_in") ? parse_si_value(ospec->props.at("R_in"), filepath, 0) : 1000.0;
+            const double rail = ospec->props.count("rail") ? std::stod(ospec->props.at("rail")) : 1.0;
+
+            if (!fb_comp_id.empty()) {
+                auto& rebuilt = board.create_node<OpAmp>(*comps[fb_comp_id].ptr, R_in, rail);
+                *dynamic_cast<OpAmp*>(comps[opamp_id].ptr) = std::move(rebuilt);
+            }
+            opamp_ptr = dynamic_cast<OpAmp*>(comps[opamp_id].ptr);
+        }
     
     WDF circuit;
     const WDF output;
