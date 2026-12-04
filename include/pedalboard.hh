@@ -110,6 +110,18 @@ class Pedalboard : public WDF {
             }
         }
 
+        const std::vector<Pedal>& get_pedals() const {
+            return pedals;
+        }
+
+        std::vector<std::pair<std::string, double>> get_pot_list() const {
+            std::vector<std::pair<std::string, double>> res;
+            for (const auto& [id, pot] : potentiometers) {
+                res.emplace_back(id, pot ? pot->get_position() : 0.5);
+            }
+            return res;
+        }
+
     protected:
         std::vector<Pedal> pedals;
         std::vector<std::unique_ptr<WDF>> owned_nodes;

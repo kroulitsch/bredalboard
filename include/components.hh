@@ -295,11 +295,12 @@ class Stage : public WDF {
 
 class Potentiometer : public Resistor {
     public:
-        Potentiometer(double R_max_, double position = 0.5, bool is_log_ = false) : Resistor(R_max_ * position), R_max(R_max_), is_log(is_log_) {
+        Potentiometer(double R_max_, double position_ = 0.5, bool is_log_ = false) : Resistor(R_max_ * position_), R_max(R_max_), is_log(is_log_), position(position_) {
             set_position(position);
         }
 
         void set_position(double pos) {
+            position = pos;
             if (pos < 0.0) pos = 0.0;
             if (pos > 1.0) pos = 1.0;
 
@@ -307,9 +308,14 @@ class Potentiometer : public Resistor {
             R = 1e-3 + mapped * (R_max - 1e-3);
         }
 
+        double get_position() {
+            return position;
+        }
+
     protected:
         double R_max = 10000.0;
         bool is_log = false;
+        double position;
 };
 
 class VoltageSource : public WDF {

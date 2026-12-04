@@ -1,31 +1,19 @@
-#include <audio.hh>
 #include <pedalboard.hh>
 #include <parser.hh>
+#include <live.hh>
 
 #include <iostream>
 
-int main() {
-    AudioBuffer input;
-    if (!load_wav_mono("soundfiles/input.wav", input)) {
+int main(int argc, char *argv[]) {
+    try {
+        const std::string bred_path = (argc > 1) ? argv[1] : "examples/tube_screamer.bred";
+        Pedalboard board = load_bred_file(bred_path);
+
+        run_live_session(board, bred_path);
+    } catch (const std::exception& e) {
+        std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
 
-    Pedalboard board = load_bred_file("examples/tube_screamer.bred");
-    board.set_pot("TS808.DRIVE", 0.7);
-    board.set_pot("TS808.TONE", 0.5);
-    board.set_pot("TS808.LEVEL", 0.7);
-
-    AudioBuffer output;
-    process_buffer(board, input, output, 64, [&](double progress) {
-        if (progress > 0.5 && board.get_pedal("TS808") && !board.get_pedal("TS808")->enabled) {
-            board.toggle("TS808");
-        }
-    });
-
-    if (!save_wav_mono("soundfiles/output.wav", output)) {
-        return 1;
-    }
-
-    std::cout << "Processed " << output.samples.size() << " frames -> soundfiles/output.wav\n";
     return 0;
 }

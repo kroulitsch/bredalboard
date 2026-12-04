@@ -1,10 +1,12 @@
 CXX = g++
 CXXFLAGS = -std=c++20 -Wall -Wextra -pedantic -O2 -Iinclude
-LDFLAGS =
+LDFLAGS = -lpthread -ldl -lm
 
 TARGET = bredalboard
 SRC_DIR = src
 OBJ_DIR = build
+
+BRED = ./examples/tube_screamer.bred
 
 SRCS = $(wildcard $(SRC_DIR)/*.cpp)
 OBJS = $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
@@ -24,7 +26,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
 -include $(DEPS)
 
 run: $(TARGET)
-	./$(TARGET)
+	./$(TARGET) $(BRED)
 
 clean:
 	rm -rf $(OBJ_DIR) $(TARGET) soundfiles/output.wav

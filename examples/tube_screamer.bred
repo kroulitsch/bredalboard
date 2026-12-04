@@ -1,5 +1,5 @@
 @board TubeScreamer_Board
-    sample_rate: 48000
+    sample_rate: 44100
 
     @pedal TS808
         enabled: false
