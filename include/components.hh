@@ -224,6 +224,10 @@ class Diode : public WDF {
             tree->set_incident(b);
         }
 
+        double get_threshold() {
+            return threshold;
+        }
+
     protected:
         WDF* tree = nullptr;
         double threshold = 0.7;

@@ -93,13 +93,21 @@ class Pedalboard : public WDF {
             return ref;
         }
 
-        void register_pot(const std::string& full_id, Potentiometer* pot) {
-            potentiometers[full_id] = pot;
+        void register_pot(const std::string& id, Potentiometer* pot) {
+            potentiometers[id] = pot;
         }
 
-        Potentiometer* get_pot(const std::string& full_id) {
-            auto it = potentiometers.find(full_id);
+        Potentiometer* get_pot(const std::string& id) {
+            auto it = potentiometers.find(id);
             return (it != potentiometers.end()) ? it->second : nullptr;
+        }
+
+        void set_pot(const std::string& id, double val) {
+            auto it = potentiometers.find(id);
+            if (it != potentiometers.end()) {
+                it->second->set_position(val);
+                update();
+            }
         }
 
     protected:

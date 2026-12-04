@@ -1,0 +1,84 @@
+@board TestRig
+    sample_rate: 48000
+
+    @pedal RAT
+        enabled: false
+
+        @components
+            OpAmp oa
+                R_in: 10k
+                rail: 4.5
+            Potentiometer p_dist
+                R_max: 100k
+                pos: 0.6
+                is_log: true
+            VoltageSource r1
+                R: 1k
+            Capacitor c1
+                C: 4.7n
+            Diode d1
+                threshold: 0.25
+            Potentiometer p_filter
+                R_max: 100k
+                pos: 0.5
+                is_log: false
+            Capacitor c_filter
+                C: 3.3n
+        /components
+
+        @nodes
+            CLIP
+            TONE_OUT
+        /nodes
+
+        @connections
+            IN -> oa.in
+            p_dist.out -> oa.fb
+            oa.out -> r1.in
+            r1.out -> CLIP
+
+            CLIP -> c1.in
+            c1.out -> GND
+            CLIP -> d1.in
+            d1.out -> GND
+
+            CLIP -> p_filter.in
+            p_filter.out -> TONE_OUT
+            TONE_OUT -> c_filter.in
+            c_filter.out -> GND
+            TONE_OUT -> OUT
+        /connections
+    /pedal
+
+    @pedal CabSim
+        enabled: true
+
+        @components
+            Resistor r
+                R: 3.3k
+            Inductor l
+                L: 85m
+            Capacitor c
+                C: 47n
+        /components
+
+        @nodes
+            A
+            B
+        /nodes
+
+        @connections
+            IN -> r.in
+            r.out -> A
+            A -> l.in
+            l.out -> B
+            B -> c.in
+            c.out -> GND
+            B -> OUT
+        /connections
+    /pedal
+
+    @routing
+        INPUT -> RAT -> CabSim -> OUTPUT
+    /routing
+/board
